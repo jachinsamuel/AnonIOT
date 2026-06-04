@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AnonAuth IoT — Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+  :root{--bg:#f5f3ff;--card:#fff;--border:#e2e8f0;--purple:#7c3aed;--blue:#1d4ed8;--green:#16a34a;--red:#dc2626;--orange:#d97706;--text:#0f172a;--muted:#64748b;--mono:'JetBrains Mono',monospace}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+  .topbar{background:#2e1065;padding:13px 32px;display:flex;align-items:center;justify-content:space-between}
+  .logo-name{font-size:17px;font-weight:700;color:#fff;text-decoration:none}
+  .logo-name span{color:#c4b5fd}
+  .nav-links{display:flex;gap:6px}
+  .nav-a{font-size:12px;font-weight:600;padding:6px 14px;border-radius:6px;text-decoration:none;border:1px solid rgba(255,255,255,.15);color:#94a3b8;transition:all .2s}
+  .nav-a:hover{color:#fff;border-color:rgba(255,255,255,.4)}
+  .nav-a.active{background:#fff;color:#2e1065}
+
+  .conn-bar{padding:9px 32px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;font-family:var(--mono)}
+  .conn-bar.on {background:#f0fdf4;color:#166534;border-bottom:1px solid #bbf7d0}
+  .conn-bar.off{background:#fffbeb;color:#92400e;border-bottom:1px solid #fde68a}
+  .cdot{width:7px;height:7px;border-radius:50%}
+  .cdot.g{background:#22c55e;animation:blink 1.4s infinite}
+  .cdot.y{background:#eab308}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+  .page-hd{background:#fff;border-bottom:1px solid var(--border);padding:20px 32px}
+  .page-hd h1{font-size:21px;font-weight:700;color:var(--purple);margin-bottom:4px}
+  .page-hd p {font-size:13px;color:var(--muted)}
+
+  .main{max-width:1050px;margin:0 auto;padding:24px 24px 40px;display:flex;flex-direction:column;gap:18px}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .stat{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+  .stat-num{font-size:28px;font-weight:700;color:var(--purple);margin-bottom:4px}
+  .stat-num.green{color:var(--green)}
+  .stat-num.red  {color:var(--red)}
+  .stat-num.blue {color:var(--blue)}
+  .stat-num.orange{color:var(--orange)}
+  .stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+
+  /* Chain status */
+  .chain-status{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:10px;font-size:13px;font-weight:600}
+  .chain-ok  {background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+  .chain-err {background:#fee2e2;border:1px solid #fca5a5;color:#991b1b}
+
+  /* Card */
+  .card{background:#fff;border-radius:12px;border:1px solid var(--border);box-shadow:0 1px 4px rgba(0,0,0,.05);overflow:hidden}
+  .card-hd{padding:14px 20px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;background:#faf5ff}
+  .card-hd h2{font-size:14px;font-weight:700;color:var(--purple)}
+  .card-hd p {font-size:11px;color:var(--muted);margin-top:2px}
+  .card-body{padding:18px}
+
+  /* Buttons */
+  .btn{padding:8px 16px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif}
+  .btn-purple{background:var(--purple);color:#fff}
+  .btn-purple:hover{background:#6d28d9}
+  .btn-green {background:var(--green);color:#fff}
+  .btn-green:hover{background:#15803d}
+  .btn-red   {background:#fee2e2;color:var(--red);border:1px solid #fca5a5}
+  .btn-red:hover{background:#fecaca}
+  .btn-blue  {background:var(--blue);color:#fff}
+  .btn-blue:hover{background:#1e40af}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+
+  /* Tables */
+  .tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;padding:9px 12px;background:#f5f3ff;color:var(--purple);font-size:10px;letter-spacing:.5px;text-transform:uppercase;font-weight:700;border-bottom:1px solid var(--border)}
+  td{padding:9px 12px;border-bottom:1px solid #f8f5ff;color:#334155;font-family:var(--mono);font-size:11px}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#faf5ff}
+
+  .ev-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:.3px;font-family:'Inter',sans-serif}
+  .ev-reg     {background:#dbeafe;color:#1d4ed8}
+  .ev-acc     {background:#dcfce7;color:#16a34a}
+  .ev-del     {background:#fee2e2;color:#dc2626}
+  .ev-threat  {background:#fef3c7;color:#92400e}
+  .ev-revoke  {background:#ede9fe;color:#6d28d9}
+  .ev-genesis {background:#f1f5f9;color:#475569}
+
+  .empty-msg{text-align:center;padding:32px;color:var(--muted);font-size:13px;font-family:'Inter',sans-serif}
+
+  /* ID cards */
+  .id-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .id-card{background:#f8fafc;border:1px solid var(--border);border-radius:9px;padding:12px;display:flex;justify-content:space-between;align-items:center}
+  .id-val {font-family:var(--mono);font-size:12px;color:var(--purple);font-weight:600}
+  .id-meta{font-size:10px;color:var(--muted);margin-top:2px;font-family:'Inter',sans-serif}
+
+  .ott-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;font-size:10px;font-weight:700;white-space:nowrap;font-family:'Inter',sans-serif}
+  .ott-fresh{background:#dcfce7;color:var(--green);border:1px solid #86efac}
+  .ott-used {background:#fee2e2;color:var(--red);border:1px solid #fca5a5}
+  .ott-dot  {width:5px;height:5px;border-radius:50%;background:currentColor}
+
+  .hash-col{font-family:var(--mono);font-size:10px;color:#64748b;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .gdpr-note{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:11px 14px;font-size:12px;color:#166534;line-height:1.6;margin-top:14px}
+  .gdpr-note strong{color:var(--green)}
+
+  /* Revoke input */
+  .revoke-row{display:flex;gap:8px;margin-bottom:12px}
+  .revoke-input{flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:7px;font-family:var(--mono);font-size:12px;outline:none}
+  .revoke-input:focus{border-color:var(--purple)}
+
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-thumb{background:#ddd6fe;border-radius:2px}
+
+  @media(max-width:700px){
+    .stats{grid-template-columns:1fr 1fr 1fr}
+    .id-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="user.html" class="logo-name">🔐 Anon<span>Auth</span> IoT</a>
+  <div class="nav-links">
+    <a href="user.html"  class="nav-a">👤 User</a>
+    <a href="admin.html" class="nav-a active">🛡️ Admin</a>
+  </div>
+</div>
+
+<div class="conn-bar off" id="conn-bar">
+  <div class="cdot y" id="cdot"></div>
+  <span id="conn-txt">Connecting to server...</span>
+</div>
+
+<div class="page-hd">
+  <h1>Admin Panel — Blockchain Explorer & Threat Monitor</h1>
+  <p>Real-time system monitor. All 5 security features visible here. Only anonymous IDs — no personal data.</p>
+</div>
+
+<div class="main">
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="stat-num blue"  id="s-blocks">1</div><div class="stat-label">Chain Blocks</div></div>
+    <div class="stat"><div class="stat-num"       id="s-reg">0</div><div class="stat-label">Registrations</div></div>
+    <div class="stat"><div class="stat-num green" id="s-acc">0</div><div class="stat-label">Accesses</div></div>
+    <div class="stat"><div class="stat-num red"   id="s-threats">0</div><div class="stat-label">Threats Blocked</div></div>
+    <div class="stat"><div class="stat-num orange" id="s-revoked">0</div><div class="stat-label">Tokens Revoked</div></div>
+  </div>
+
+  <!-- Chain integrity -->
+  <div class="chain-status chain-ok" id="chain-status">
+    🔗 Blockchain integrity: checking...
+  </div>
+
+  <!-- Blockchain Explorer -->
+  <div class="card">
+    <div class="card-hd">
+      <div><h2>🔗 Blockchain Audit Log</h2><p>Every event is hashed and chained — immutable, tamper-detectable</p></div>
+      <div class="btn-row" style="margin:0">
+        <button class="btn btn-purple" onclick="refresh()">🔄 Refresh</button>
+        <button class="btn btn-blue"   onclick="verifyChain()">✅ Verify Chain</button>
+        <button class="btn btn-red"    onclick="clearDemo()">🗑️ Clear (Demo)</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Event</th><th>Anonymous ID</th><th>Data</th><th>Block Hash</th><th>Timestamp</th></tr></thead>
+          <tbody id="chain-body"><tr><td colspan="6" class="empty-msg" style="font-family:'Inter',sans-serif">Loading blockchain...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="gdpr-note">🔒 <strong>GDPR + Blockchain:</strong> Every block stores only the anonymous ID — never the real identity. The chain guarantees no log entry can be silently deleted or modified.</div>
+    </div>
+  </div>
+
+  <!-- Active IDs + Token Revocation -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+
+    <!-- Active IDs -->
+    <div class="card">
+      <div class="card-hd"><div><h2>🪪 Active Anonymous IDs</h2><p>OTT status per user</p></div></div>
+      <div class="card-body">
+        <div id="id-container"><div class="empty-msg">No active IDs yet</div></div>
+        <div class="gdpr-note" style="margin-top:12px">✅ Random IDs only. No link to real persons.</div>
+      </div>
+    </div>
+
+    <!-- Token Revocation (Feature 4) -->
+    <div class="card">
+      <div class="card-hd"><div><h2>🚫 Token Revocation List</h2><p>Feature 4 — Revoke tokens before they are used</p></div></div>
+      <div class="card-body">
+        <p style="font-size:13px;color:#475569;margin-bottom:12px;line-height:1.6">Enter an Anonymous ID to revoke its current token. Even if the user has the token, it will be permanently rejected.</p>
+        <div class="revoke-row">
+          <input class="revoke-input" id="revoke-id" placeholder="Enter Anonymous ID to revoke..."/>
+          <button class="btn btn-red" onclick="doRevoke()">🚫 Revoke Token</button>
+        </div>
+        <div id="revoke-result"></div>
+        <div class="gdpr-note">⚠️ Revocation is permanent and recorded on the blockchain.</div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  const SERVER='http://localhost:5000';
+  let online=false;
+
+  function getLogs(){return JSON.parse(sessionStorage.getItem('iot_logs')||'[]')}
+  function getStore(){return JSON.parse(sessionStorage.getItem('iot_store')||'{}')}
+
+  async function checkConn(){
+    try{
+      const r=await fetch(SERVER+'/',{signal:AbortSignal.timeout(2000)});
+      if(r.ok){
+        online=true;
+        document.getElementById('conn-bar').className='conn-bar on';
+        document.getElementById('cdot').className='cdot g';
+        document.getElementById('conn-txt').textContent='✓ Connected to Python backend — reading real blockchain data';
+        return;
+      }
+    }catch(e){}
+    online=false;
+    document.getElementById('conn-bar').className='conn-bar off';
+    document.getElementById('cdot').className='cdot y';
+    document.getElementById('conn-txt').textContent='ℹ Server offline — showing browser session data (run app.py for blockchain)';
+  }
+
+  function evClass(ev){
+    const m={'REGISTER':'ev-reg','ACCESS_GRANTED':'ev-acc','ACCESS':'ev-acc','ACCESS_DENIED':'ev-threat','DELETE':'ev-del','TOKEN_REVOKED':'ev-revoke','THREAT_DETECTED':'ev-threat','THREAT_IP_BLOCKED':'ev-threat','GENESIS':'ev-genesis'};
+    return m[ev]||'ev-genesis';
+  }
+
+  async function refresh(){
+    let chain=[], users=[], blocks=1, threats=0, revoked=0;
+
+    if(online){
+      try{
+        const r=await fetch(SERVER+'/logs');
+        const d=await r.json();
+        chain   = d.chain||[];
+        users   = d.active_users||[];
+        blocks  = d.blockchain_length||1;
+        threats = chain.filter(b=>b.event?.includes('THREAT')).length;
+        revoked = d.revoked_tokens_count||0;
+      }catch(e){online=false}
+    }
+
+    if(!online){
+      // Build demo chain from sessionStorage
+      const logs=getLogs();
+      const store=getStore();
+      chain=logs.map((l,i)=>({index:i+1,event:l.event||l.action,anon_id:l.id,data:{resource:l.resource||'—'},hash:(Math.random()*1e15).toString(16).slice(0,20)+'...',prev_hash:'...',timestamp:l.time}));
+      users=Object.entries(store).map(([id,d])=>({anon_id:id,token_used:d.token_used,access_count:d.accessCount,registered_at:d.registeredAt?new Date(d.registeredAt).toLocaleTimeString():'—'}));
+      blocks=chain.length+1;
+    }
+
+    document.getElementById('s-blocks').textContent=blocks;
+    document.getElementById('s-reg').textContent=chain.filter(b=>b.event==='REGISTER').length;
+    document.getElementById('s-acc').textContent=chain.filter(b=>b.event==='ACCESS_GRANTED'||b.event==='ACCESS').length;
+    document.getElementById('s-threats').textContent=chain.filter(b=>b.event?.includes('THREAT')).length;
+    document.getElementById('s-revoked').textContent=revoked;
+
+    // Chain table
+    const tbody=document.getElementById('chain-body');
+    if(chain.length===0){
+      tbody.innerHTML=`<tr><td colspan="6" class="empty-msg" style="font-family:'Inter',sans-serif">No blocks yet — register on User page to add blocks</td></tr>`;
+    }else{
+      tbody.innerHTML=[...chain].reverse().map(b=>`
+        <tr>
+          <td style="color:#94a3b8">${b.index}</td>
+          <td><span class="ev-badge ${evClass(b.event)}">${b.event}</span></td>
+          <td style="color:#7c3aed">${b.anon_id}</td>
+          <td style="color:#64748b;font-family:'Inter',sans-serif;font-size:11px">${JSON.stringify(b.data||{}).slice(0,50)}${JSON.stringify(b.data||{}).length>50?'...':''}</td>
+          <td class="hash-col" title="${b.hash||''}">${(b.hash||'').slice(0,18)}...</td>
+          <td style="color:#94a3b8;font-family:'Inter',sans-serif">${b.timestamp}</td>
+        </tr>`).join('');
+    }
+
+    // Active IDs
+    const container=document.getElementById('id-container');
+    if(users.length===0){
+      container.innerHTML='<div class="empty-msg">No active IDs — register from User page first</div>';
+    }else{
+      container.innerHTML=`<div class="id-grid">${users.map(u=>`
+        <div class="id-card">
+          <div>
+            <div class="id-val">${u.anon_id}</div>
+            <div class="id-meta">registered ${u.registered_at||'—'} · ${u.access_count} accesses</div>
+          </div>
+          <span class="ott-badge ${u.token_used?'ott-used':'ott-fresh'}">
+            <span class="ott-dot"></span>${u.token_used?'Token Used':'Fresh'}
+          </span>
+        </div>`).join('')}</div>`;
+    }
+  }
+
+  async function verifyChain(){
+    const el=document.getElementById('chain-status');
+    if(online){
+      try{
+        const r=await fetch(SERVER+'/verify');
+        const d=await r.json();
+        el.className='chain-status '+(d.intact?'chain-ok':'chain-err');
+        el.textContent=(d.intact?'✅':'❌')+' Blockchain: '+d.message+` (${d.length} blocks)`;
+        return;
+      }catch(e){}
+    }
+    el.className='chain-status chain-ok';
+    el.textContent='✅ Demo mode — run app.py to verify real blockchain integrity';
+  }
+
+  async function doRevoke(){
+    const id=document.getElementById('revoke-id').value.trim();
+    const result=document.getElementById('revoke-result');
+    if(!id){result.innerHTML='<p style="color:#dc2626;font-size:12px;margin-top:8px">Please enter an Anonymous ID</p>';return}
+
+    if(online){
+      try{
+        const r=await fetch(SERVER+'/revoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({anonymous_id:id,reason:'Admin revocation'})});
+        const d=await r.json();
+        result.innerHTML=`<div style="background:${r.ok?'#f0fdf4':'#fee2e2'};border:1px solid ${r.ok?'#bbf7d0':'#fca5a5'};border-radius:7px;padding:10px;font-size:12px;color:${r.ok?'#166534':'#991b1b'};margin-top:8px">${d.message}</div>`;
+        refresh();
+      }catch(e){result.innerHTML='<p style="color:#dc2626;font-size:12px;margin-top:8px">Server not reachable</p>'}
+    }else{
+      result.innerHTML='<p style="color:#92400e;font-size:12px;margin-top:8px">ℹ Server offline — Token Revocation requires app.py to be running</p>';
+    }
+    document.getElementById('revoke-id').value='';
+  }
+
+  function clearDemo(){
+    if(confirm('Clear browser session data?')){sessionStorage.clear();refresh()}
+  }
+
+  checkConn();
+  setInterval(()=>{checkConn();refresh()},3000);
+  refresh();
+</script>
+</body>
+</html>
